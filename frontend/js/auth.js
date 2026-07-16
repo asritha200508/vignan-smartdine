@@ -63,6 +63,21 @@ export async function handleRegister() {
         return null;
     }
 
+    if (!phone.match(/^\+91 \d{10}$/)) {
+        showNotif('Phone number must be in format +91 XXXXXXXXXX', 'error');
+        return null;
+    }
+
+    if (!roll.match(/^[A-Za-z0-9]{10}$/)) {
+        showNotif('Registration number must be 10 alphanumeric characters', 'error');
+        return null;
+    }
+
+    if (!email.endsWith('@gmail.com')) {
+        showNotif('Invalid emailid. Must be emailid@gmail.com', 'error');
+        return null;
+    }
+
     if (pass.length < 6) {
         showNotif('Password must be at least 6 characters', 'error');
         return null;

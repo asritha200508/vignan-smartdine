@@ -76,73 +76,75 @@ const CAT_MAP = {
 };
 
 // Initialization
-document.addEventListener('DOMContentLoaded', () => { (async () => {
-    // Restore session from localStorage (survive page refresh)
-    const savedUser = localStorage.getItem('vsd_user');
-    if (savedUser) {
-        try {
-            state.user = JSON.parse(savedUser);
-            if (state.user.role === 'admin') enterAdmin();
-            else enterStudent();
-        } catch { localStorage.removeItem('vsd_user'); }
-    }
-
-    // Init notification system
-    initNotifications((unread) => {
-        const badge = document.getElementById('notifBadge');
-        if (badge) {
-            badge.textContent = unread;
-            badge.style.display = unread > 0 ? 'inline-flex' : 'none';
+document.addEventListener('DOMContentLoaded', () => {
+    (async () => {
+        // Restore session from localStorage (survive page refresh)
+        const savedUser = localStorage.getItem('vsd_user');
+        if (savedUser) {
+            try {
+                state.user = JSON.parse(savedUser);
+                if (state.user.role === 'admin') enterAdmin();
+                else enterStudent();
+            } catch { localStorage.removeItem('vsd_user'); }
         }
-    });
 
-    // Load orders from server (fallback to localStorage)
-    const serverOrders = await fetchAllOrdersAPI();
-    state.orders = serverOrders || loadOrders();
-
-    // Real-time sync — server pushes updates to all tabs/devices
-    initRealtime((updatedOrders) => {
-        state.orders = updatedOrders;
-        if (document.getElementById('page-orders')?.classList.contains('active')) loadOrders_page();
-        if (document.getElementById('page-admin')?.classList.contains('active')) admin.refreshAdminOrders();
-        if (document.getElementById('page-home')?.classList.contains('active')) updateWaitTime();
-    });
-
-    // Listen for menu availability changes from admin tab
-    try {
-        const bc = new BroadcastChannel('vignan_smartdine');
-        bc.onmessage = (e) => {
-            if (e.data?.type === 'MENU_UPDATE') {
-                e.data.menuData.forEach(update => {
-                    const item = state.menuData.find(m => m.id === update.id);
-                    if (item) Object.assign(item, update);
-                });
-                if (document.getElementById('page-menu')?.classList.contains('active')) filterMenu();
-                if (document.getElementById('page-home')?.classList.contains('active')) renderPopular();
+        // Init notification system
+        initNotifications((unread) => {
+            const badge = document.getElementById('notifBadge');
+            if (badge) {
+                badge.textContent = unread;
+                badge.style.display = unread > 0 ? 'inline-flex' : 'none';
             }
-        };
-    } catch {}
+        });
 
-    // Init date/time pickers with sensible defaults
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-    const timeStr = String(today.getHours() + 1).padStart(2, '0') + ':00';
-    const datePicker = document.getElementById('scheduleDate');
-    const timePicker = document.getElementById('scheduleTime');
-    if (datePicker) { datePicker.value = dateStr; datePicker.min = dateStr; }
-    if (timePicker) { timePicker.value = timeStr; }
-    if (datePicker) datePicker.addEventListener('change', updateSchedulePreview);
-    if (timePicker) timePicker.addEventListener('change', updateSchedulePreview);
+        // Load orders from server (fallback to localStorage)
+        const serverOrders = await fetchAllOrdersAPI();
+        state.orders = serverOrders || loadOrders();
 
-    // Auto-activate scheduled orders every 30s
-    setInterval(checkScheduledOrders, 30000);
+        // Real-time sync — server pushes updates to all tabs/devices
+        initRealtime((updatedOrders) => {
+            state.orders = updatedOrders;
+            if (document.getElementById('page-orders')?.classList.contains('active')) loadOrders_page();
+            if (document.getElementById('page-admin')?.classList.contains('active')) admin.refreshAdminOrders();
+            if (document.getElementById('page-home')?.classList.contains('active')) updateWaitTime();
+        });
 
-    // Live stats ticker
-    setInterval(() => {
-        const el = document.getElementById('statOrders');
-        if (el) el.textContent = 240 + state.orders.length;
-    }, 8000);
-})(); });
+        // Listen for menu availability changes from admin tab
+        try {
+            const bc = new BroadcastChannel('vignan_smartdine');
+            bc.onmessage = (e) => {
+                if (e.data?.type === 'MENU_UPDATE') {
+                    e.data.menuData.forEach(update => {
+                        const item = state.menuData.find(m => m.id === update.id);
+                        if (item) Object.assign(item, update);
+                    });
+                    if (document.getElementById('page-menu')?.classList.contains('active')) filterMenu();
+                    if (document.getElementById('page-home')?.classList.contains('active')) renderPopular();
+                }
+            };
+        } catch { }
+
+        // Init date/time pickers with sensible defaults
+        const today = new Date();
+        const dateStr = today.toISOString().split('T')[0];
+        const timeStr = String(today.getHours() + 1).padStart(2, '0') + ':00';
+        const datePicker = document.getElementById('scheduleDate');
+        const timePicker = document.getElementById('scheduleTime');
+        if (datePicker) { datePicker.value = dateStr; datePicker.min = dateStr; }
+        if (timePicker) { timePicker.value = timeStr; }
+        if (datePicker) datePicker.addEventListener('change', updateSchedulePreview);
+        if (timePicker) timePicker.addEventListener('change', updateSchedulePreview);
+
+        // Auto-activate scheduled orders every 30s
+        setInterval(checkScheduledOrders, 30000);
+
+        // Live stats ticker
+        setInterval(() => {
+            const el = document.getElementById('statOrders');
+            if (el) el.textContent = 240 + state.orders.length;
+        }, 8000);
+    })();
+});
 
 export function showPage(pg) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -192,14 +194,14 @@ function enterStudent() {
     document.getElementById('page-auth').classList.remove('active');
     document.getElementById('mainNav').classList.remove('hidden');
     document.getElementById('adminNav').classList.add('hidden');
-    
+
     // Set user info
     const name = state.user?.name || 'Student';
     document.getElementById('navUserName').textContent = name;
     document.getElementById('ddUserName').textContent = name;
     document.getElementById('ddUserEmail').textContent = state.user?.email || '';
     document.getElementById('ddUserYear').textContent = state.user?.year || 'Student';
-    
+
     showPage('home');
     initHome();
     loadOrders_page();
@@ -211,13 +213,13 @@ function enterAdmin() {
     document.getElementById('page-auth').classList.remove('active');
     document.getElementById('adminNav').classList.remove('hidden');
     document.getElementById('mainNav').classList.add('hidden');
-    
+
     // Set admin info
     const name = state.user?.name || 'Admin';
     document.getElementById('navAdminName').textContent = name;
     document.getElementById('ddAdminName').textContent = name;
     document.getElementById('ddAdminEmail').textContent = state.user?.email || 'admin@vignan.ac.in';
-    
+
     showPage('admin');
     document.getElementById('chatTrigger').classList.remove('hidden');
 }
@@ -286,21 +288,23 @@ function updateWaitTime() {
 function renderMenu() {
     renderMenuFilters();
     renderTypeFilters();
-    
+
     const grid = document.getElementById('menuGrid');
     if (grid) {
         // Show skeleton loaders for dynamic feel
         grid.innerHTML = Array(8).fill(`
-            <div class="skeleton-card">
-
-                <div class="skeleton skeleton-line"></div>
-                <div class="skeleton skeleton-line short"></div>
-                <div style="margin-top:auto;display:flex;justify-content:space-between;">
-                    <div class="skeleton skeleton-line xshort"></div>
-                    <div class="skeleton skeleton-line xshort" style="width:30px;"></div>
+            <div class="skeleton-card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;">
+                <div class="skeleton" style="height:150px;width:100%;"></div>
+                <div style="padding:14px;display:flex;flex-direction:column;gap:12px;flex:1;">
+                    <div class="skeleton skeleton-line"></div>
+                    <div class="skeleton skeleton-line short"></div>
+                    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
+                        <div class="skeleton skeleton-line xshort"></div>
+                        <div class="skeleton skeleton-line xshort" style="width:30px;height:30px;border-radius:8px;"></div>
+                    </div>
                 </div>
             </div>`).join('');
-            
+
         setTimeout(() => filterMenu(), 400);
     } else {
         filterMenu();
@@ -316,9 +320,9 @@ function renderTypeFilters() {
     const el = document.getElementById('typeFilters');
     if (!el) return;
     const opts = [
-        { key: 'all',    label: '🍽️ All',      color: 'var(--accent)' },
-        { key: 'veg',    label: '🟢 Veg Only', color: 'var(--success)' },
-        { key: 'nonveg', label: '🔴 Non-Veg',  color: 'var(--danger)' },
+        { key: 'all', label: '🍽️ All', color: 'var(--accent)' },
+        { key: 'veg', label: '🟢 Veg Only', color: 'var(--success)' },
+        { key: 'nonveg', label: '🔴 Non-Veg', color: 'var(--danger)' },
     ];
     el.innerHTML = opts.map(o => {
         const isActive = state.typeFilter === o.key;
@@ -347,7 +351,7 @@ function filterMenu() {
     const cat = CAT_MAP[state.activeFilter] || 'All';
     let items = state.menuData;
     if (cat !== 'All') items = items.filter(i => i.cat === cat);
-    if (state.typeFilter === 'veg')    items = items.filter(i => i.type === 'veg');
+    if (state.typeFilter === 'veg') items = items.filter(i => i.type === 'veg');
     if (state.typeFilter === 'nonveg') items = items.filter(i => i.type === 'nonveg');
     if (q) items = items.filter(i => i.name.toLowerCase().includes(q) || i.tags?.some(t => t.includes(q)));
     const grid = document.getElementById('menuGrid');
@@ -358,7 +362,7 @@ function filterMenu() {
     if (clearBtn) clearBtn.style.display = q ? 'flex' : 'none';
 }
 
-window.clearSearch = function() {
+window.clearSearch = function () {
     const input = document.getElementById('menuSearch');
     if (input) { input.value = ''; filterMenu(); input.focus(); }
 };
@@ -378,9 +382,12 @@ function renderMenuCard(item) {
         ? `<div class="qty-ctrl"><button onclick="updateQty(${item.id},-1)">−</button><span>${qty}</span><button onclick="updateQty(${item.id},1)">+</button></div>`
         : `<button class="add-btn" onclick="addToCart(${item.id})">+</button>`)
         : `<button class="add-btn" disabled style="opacity:0.3;cursor:not-allowed;">+</button>`;
-    
+
     return `<div class="menu-item">
       <span class="item-badge ${badge}">${badgeText}</span>
+      <div class="item-img-container">
+        <img src="${item.image}" alt="${item.name}" class="item-img" loading="lazy" />
+      </div>
       <div class="item-content">
         ${availTag}
         <div class="item-name">${item.name}</div>
@@ -452,22 +459,22 @@ function renderCartSidebar() {
       </div>
     </div>`).join('');
 
-    const sub   = state.cart.reduce((a, c) => a + c.price * c.qty, 0);
-    const tax   = Math.round(sub * 0.05);
+    const sub = state.cart.reduce((a, c) => a + c.price * c.qty, 0);
+    const tax = Math.round(sub * 0.05);
     const total = sub + tax;
 
     // Estimate wait time dynamically
-    const activeOrders   = state.orders.filter(o => ['pending','accepted','preparing'].includes(o.status)).length;
-    const itemsInCart    = state.cart.reduce((a, c) => a + c.qty, 0);
-    const queueWait      = activeOrders * 3;          // 3 min per active order
-    const prepWait       = Math.min(itemsInCart * 2, 15); // 2 min per item, max 15
-    const baseWait       = 5;
-    const estWait        = baseWait + queueWait + prepWait;
-    const readyAt        = new Date(Date.now() + estWait * 60000);
-    const readyTimeStr   = readyAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const waitColor      = estWait <= 10 ? 'var(--success)' : estWait <= 20 ? 'var(--warn)' : 'var(--danger)';
-    const waitEmoji      = estWait <= 10 ? '🟢' : estWait <= 20 ? '🟡' : '🔴';
-    const queueLabel     = activeOrders === 0 ? 'No queue — express pickup!' : `${activeOrders} order${activeOrders > 1 ? 's' : ''} ahead of you`;
+    const activeOrders = state.orders.filter(o => ['pending', 'accepted', 'preparing'].includes(o.status)).length;
+    const itemsInCart = state.cart.reduce((a, c) => a + c.qty, 0);
+    const queueWait = activeOrders * 3;          // 3 min per active order
+    const prepWait = Math.min(itemsInCart * 2, 15); // 2 min per item, max 15
+    const baseWait = 5;
+    const estWait = baseWait + queueWait + prepWait;
+    const readyAt = new Date(Date.now() + estWait * 60000);
+    const readyTimeStr = readyAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const waitColor = estWait <= 10 ? 'var(--success)' : estWait <= 20 ? 'var(--warn)' : 'var(--danger)';
+    const waitEmoji = estWait <= 10 ? '🟢' : estWait <= 20 ? '🟡' : '🔴';
+    const queueLabel = activeOrders === 0 ? 'No queue — express pickup!' : `${activeOrders} order${activeOrders > 1 ? 's' : ''} ahead of you`;
 
     const totalsEl = document.getElementById('cartTotals');
     if (totalsEl) {
@@ -516,20 +523,20 @@ function updatePickupOptions() {
 // ─── Scheduling Logic ───────────────────────────────────────────────────────
 function setOrderType(type) {
     state.orderType = type;
-    const nowBtn  = document.getElementById('orderTypeNow');
-    const schBtn  = document.getElementById('orderTypeSchedule');
-    const picker  = document.getElementById('schedulePicker');
+    const nowBtn = document.getElementById('orderTypeNow');
+    const schBtn = document.getElementById('orderTypeSchedule');
+    const picker = document.getElementById('schedulePicker');
     const placeBtn = document.getElementById('placeOrderBtn');
 
     if (type === 'now') {
         if (nowBtn) { nowBtn.style.background = 'var(--accent)'; nowBtn.style.color = '#fff'; }
         if (schBtn) { schBtn.style.background = 'transparent'; schBtn.style.color = 'var(--text2)'; }
-        if (picker)  picker.style.display = 'none';
+        if (picker) picker.style.display = 'none';
         if (placeBtn) placeBtn.innerHTML = '⚡ Place Order →';
     } else {
         if (schBtn) { schBtn.style.background = 'var(--accent)'; schBtn.style.color = '#fff'; }
         if (nowBtn) { nowBtn.style.background = 'transparent'; nowBtn.style.color = 'var(--text2)'; }
-        if (picker)  picker.style.display = 'block';
+        if (picker) picker.style.display = 'block';
         if (placeBtn) placeBtn.innerHTML = '📅 Schedule Order →';
         updateSchedulePreview();
     }
@@ -546,12 +553,12 @@ function updateSchedulePreview() {
         preview.innerHTML = '<span style="color:var(--danger);">⚠️ Please pick a future time</span>';
         return;
     }
-    const diffMs  = dt - now;
+    const diffMs = dt - now;
     const diffMin = Math.round(diffMs / 60000);
-    const diffHr  = Math.floor(diffMin / 60);
-    const remMin  = diffMin % 60;
+    const diffHr = Math.floor(diffMin / 60);
+    const remMin = diffMin % 60;
     const fromNow = diffHr > 0 ? `${diffHr}h ${remMin}m from now` : `${diffMin} min from now`;
-    preview.innerHTML = `✅ Order will be sent to kitchen at <strong>${dt.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</strong> on <strong>${dt.toLocaleDateString([], { weekday:'short', day:'2-digit', month:'short' })}</strong> <span style="color:var(--text3);">(${fromNow})</span>`;
+    preview.innerHTML = `✅ Order will be sent to kitchen at <strong>${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> on <strong>${dt.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })}</strong> <span style="color:var(--text3);">(${fromNow})</span>`;
 }
 
 function getScheduledTime() {
@@ -617,18 +624,18 @@ function simulateRazorpay() {
 }
 
 async function confirmOrder() {
-    const sub  = state.cart.reduce((a, c) => a + c.price * c.qty, 0);
-    const tax  = Math.round(sub * 0.05);
+    const sub = state.cart.reduce((a, c) => a + c.price * c.qty, 0);
+    const tax = Math.round(sub * 0.05);
     const total = sub + tax;
     const method = document.getElementById('paymentMethod')?.value || 'cash';
     const isScheduled = state.orderType === 'schedule';
     const scheduledFor = isScheduled ? getScheduledTime() : null;
-    const wait = isScheduled ? 0 : 5 + state.orders.filter(o => ['pending','accepted','preparing'].includes(o.status)).length * 2;
+    const wait = isScheduled ? 0 : 5 + state.orders.filter(o => ['pending', 'accepted', 'preparing'].includes(o.status)).length * 2;
 
     const orderPayload = {
-        user:        state.user?.name || 'Student',
-        userEmail:   state.user?.email || '',
-        items:       [...state.cart],
+        user: state.user?.name || 'Student',
+        userEmail: state.user?.email || '',
+        items: [...state.cart],
         subtotal: sub, tax, total,
         paymentMethod: method,
         waitTime: wait,
@@ -640,7 +647,7 @@ async function confirmOrder() {
     if (!order) {
         order = {
             id: `ORD-${state.orderCounter++}`,
-            billNum: `BILL-${Math.random().toString(36).substr(2,8).toUpperCase()}`,
+            billNum: `BILL-${Math.random().toString(36).substr(2, 8).toUpperCase()}`,
             ...orderPayload,
             status: isScheduled ? 'scheduled' : 'pending',
             timestamp: new Date(),
@@ -658,7 +665,7 @@ async function confirmOrder() {
     // Notify for scheduled
     if (isScheduled && scheduledFor) {
         const dt = new Date(scheduledFor);
-        addNotification({ title: 'Order Scheduled 📅', message: `Order ${order.id} will be sent to kitchen at ${dt.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`, type: 'info', orderId: order.id });
+        addNotification({ title: 'Order Scheduled 📅', message: `Order ${order.id} will be sent to kitchen at ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, type: 'info', orderId: order.id });
     }
 
     state.cart = [];
@@ -678,11 +685,11 @@ export function updateOrderStatus(id, status) {
         o.status = status;
         saveOrders(state.orders);
         const notifMap = {
-            accepted:  { title: `Order ${id} Accepted`,  message: 'Your order has been accepted by the canteen!', type: 'success' },
+            accepted: { title: `Order ${id} Accepted`, message: 'Your order has been accepted by the canteen!', type: 'success' },
             preparing: { title: `Order ${id} Preparing`, message: '🍳 Your food is being prepared right now.', type: 'info' },
-            ready:     { title: `Order ${id} Ready! 🔔`, message: 'Your order is ready for pickup at the counter!', type: 'success' },
+            ready: { title: `Order ${id} Ready! 🔔`, message: 'Your order is ready for pickup at the counter!', type: 'success' },
             completed: { title: `Order ${id} Completed`, message: '🎉 Enjoy your meal! Thanks for using SmartDine.', type: 'info' },
-            rejected:  { title: `Order ${id} Rejected`,  message: 'Your order was rejected. Please contact the counter.', type: 'error' },
+            rejected: { title: `Order ${id} Rejected`, message: 'Your order was rejected. Please contact the counter.', type: 'error' },
         };
         const n = notifMap[status];
         if (n) {
@@ -731,17 +738,17 @@ function showOrderConfirmation(order) {
 
 // Orders Page
 export function loadOrders_page() {
-    const activeEl    = document.getElementById('ordersActive');
-    const historyEl   = document.getElementById('ordersHistory');
+    const activeEl = document.getElementById('ordersActive');
+    const historyEl = document.getElementById('ordersHistory');
     // Filter so students only see their own orders
     let myOrders = state.orders;
     if (state.user && state.user.role !== 'admin') {
         myOrders = state.orders.filter(o => o.userEmail === state.user.email);
     }
 
-    const scheduled   = myOrders.filter(o => o.status === 'scheduled');
-    const active      = myOrders.filter(o => !['completed','rejected','scheduled'].includes(o.status));
-    const history     = myOrders.filter(o => ['completed','rejected'].includes(o.status));
+    const scheduled = myOrders.filter(o => o.status === 'scheduled');
+    const active = myOrders.filter(o => !['completed', 'rejected', 'scheduled'].includes(o.status));
+    const history = myOrders.filter(o => ['completed', 'rejected'].includes(o.status));
 
     if (activeEl) {
         const allActive = [...scheduled, ...active];
@@ -762,10 +769,10 @@ function renderOrderCard(order) {
     if (order.status === 'scheduled') {
         const sf = new Date(order.scheduledFor);
         const now = new Date();
-        const diffMs  = sf - now;
+        const diffMs = sf - now;
         const diffMin = Math.max(0, Math.round(diffMs / 60000));
-        const diffHr  = Math.floor(diffMin / 60);
-        const remMin  = diffMin % 60;
+        const diffHr = Math.floor(diffMin / 60);
+        const remMin = diffMin % 60;
         const countdown = diffHr > 0 ? `${diffHr}h ${remMin}m` : `${diffMin} min`;
         const itemList = order.items.map(i => `${i.name} ×${i.qty}`).join(', ');
         const ts = order.timestamp instanceof Date ? order.timestamp : new Date(order.timestamp);
@@ -773,14 +780,14 @@ function renderOrderCard(order) {
         <div class="order-header">
           <div>
             <div class="order-id">${order.id}</div>
-            <div style="font-size:0.75rem;color:var(--text3);margin-top:2px;">Placed ${ts.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
+            <div style="font-size:0.75rem;color:var(--text3);margin-top:2px;">Placed ${ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
           </div>
           <span class="status-badge" style="background:rgba(124,58,237,0.15);color:var(--purple);">📅 Scheduled</span>
         </div>
         <div class="order-items">${itemList}</div>
         <div style="background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:12px;margin:10px 0;">
           <div style="font-size:0.78rem;color:var(--text2);margin-bottom:4px;">🕐 Sending to kitchen at:</div>
-          <div style="font-family:var(--font-head);font-weight:700;color:var(--purple);">${sf.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${sf.toLocaleDateString([],{weekday:'short',day:'2-digit',month:'short'})}</div>
+          <div style="font-family:var(--font-head);font-weight:700;color:var(--purple);">${sf.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sf.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })}</div>
           <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">⏳ Activates in <strong style="color:var(--purple);">${countdown}</strong></div>
         </div>
         <div class="order-footer">
@@ -789,14 +796,14 @@ function renderOrderCard(order) {
       </div>`;
     }
 
-    const statusClass = { pending:'status-pending', accepted:'status-accepted', preparing:'status-preparing', ready:'status-ready', completed:'status-completed', rejected:'status-completed' };
-    const statusText  = { pending:'⏳ Pending', accepted:'✅ Accepted', preparing:'🍳 Preparing', ready:'🔔 Ready!', completed:'✔ Completed', rejected:'✗ Rejected' };
-    const steps = ['pending','accepted','preparing','ready','completed'];
+    const statusClass = { pending: 'status-pending', accepted: 'status-accepted', preparing: 'status-preparing', ready: 'status-ready', completed: 'status-completed', rejected: 'status-completed' };
+    const statusText = { pending: '⏳ Pending', accepted: '✅ Accepted', preparing: '🍳 Preparing', ready: '🔔 Ready!', completed: '✔ Completed', rejected: '✗ Rejected' };
+    const steps = ['pending', 'accepted', 'preparing', 'ready', 'completed'];
     const step = steps.indexOf(order.status);
     const itemList = order.items.map(i => `${i.name} ×${i.qty}`).join(', ');
     const ts = order.timestamp instanceof Date ? order.timestamp : new Date(order.timestamp);
     const timeStr = ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = ts.toLocaleDateString([], { day:'2-digit', month:'short' });
+    const dateStr = ts.toLocaleDateString([], { day: '2-digit', month: 'short' });
     return `<div class="order-card">
     <div class="order-header">
       <div>
@@ -823,7 +830,7 @@ function renderOrderCard(order) {
     </div>
     ${order.status === 'completed' && !order.rating ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
       <div style="font-size:0.82rem;color:var(--text2);margin-bottom:8px;">Rate your order:</div>
-      <div style="display:flex;gap:4px;">${[1,2,3,4,5].map(s => `<span style="font-size:1.3rem;cursor:pointer;" onclick="rateOrder('${order.id}',${s})">★</span>`).join('')}</div>
+      <div style="display:flex;gap:4px;">${[1, 2, 3, 4, 5].map(s => `<span style="font-size:1.3rem;cursor:pointer;" onclick="rateOrder('${order.id}',${s})">★</span>`).join('')}</div>
     </div>` : ''}
   </div>`;
 }
@@ -911,7 +918,7 @@ export function closeModal() {
     document.getElementById('modalOverlay').classList.remove('open');
 }
 
-window.closeModalOutside = function(e) {
+window.closeModalOutside = function (e) {
     if (e.target === document.getElementById('modalOverlay')) closeModal();
 };
 
@@ -939,7 +946,7 @@ function clearNotifs() {
 // Close notification panel when clicking outside
 document.addEventListener('click', (e) => {
     const panel = document.getElementById('notifPanel');
-    const bell  = document.getElementById('notifBellBtn');
+    const bell = document.getElementById('notifBellBtn');
     if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
         panel.classList.add('hidden');
     }
@@ -1035,7 +1042,7 @@ function processBotResponse(query) {
     }
 
     addMsg(reply, 'bot');
-    
+
     if (recs.length > 0) {
         const body = document.getElementById('chatBody');
         recs.forEach(i => {
